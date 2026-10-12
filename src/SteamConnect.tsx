@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowUpRight, Check, Link2, LoaderCircle, RefreshCw, Unplug } from 'lucide-react';
 import { steamRequest, type SteamLibrary } from './steam';
 
-export default function SteamConnect({ library, onImport, onDisconnect }: { library: SteamLibrary | null; onImport: (value: SteamLibrary) => void; onDisconnect: () => void }) {
+export default function SteamConnect({ library, onImport, onDisconnect }: { library: SteamLibrary | null; onImport: (value: SteamLibrary) => void; onDisconnect: () => boolean }) {
   const [profile, setProfile] = useState(library?.profile.url || new URLSearchParams(location.search).get('profile') || '');
   const [key, setKey] = useState('');
   const [configured, setConfigured] = useState(false);
@@ -23,9 +23,13 @@ export default function SteamConnect({ library, onImport, onDisconnect }: { libr
     finally { setBusy(false); }
   }
   async function disconnect() {
-    setBusy(true); setError('');
-    try { if (location.protocol !== 'file:') await steamRequest('/api/steam/disconnect', {}); onDisconnect(); setConfigured(false); setKey(''); setMessage('Biblioteca eliminada de este navegador.'); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo cerrar la conexión.'); }
+    setBusy(true); setError(''); setMessage('');
+    const deleted = onDisconnect();
+    setConfigured(false); setKey('');
+    if (deleted) setMessage('Biblioteca eliminada de este navegador.');
+    else setError('El navegador no ha permitido borrar todos los datos guardados. Inténtalo de nuevo.');
+    try { if (location.protocol !== 'file:') await steamRequest('/api/steam/disconnect', {}, 5000); }
+    catch { setError(`${deleted ? 'Los datos locales se han borrado.' : 'No se han podido borrar todos los datos locales.'} No se pudo confirmar el cierre de la sesión del servidor. Si NEXUS sigue ejecutándose, cierra su ventana para retirar la clave de memoria.`); }
     finally { setBusy(false); }
   }
   return <section className="steam-connect panel"><div className="section-heading"><div><p className="eyebrow">NEXUS / STEAM</p><h2>Conecta tu universo real</h2></div><Link2 size={25}/></div><p>Importa un perfil público, sus juegos y horas. Después, abre cada juego para analizar sus logros.</p>

@@ -43,7 +43,7 @@ export default function App() {
   useEffect(() => { if (!selected) return; const previous = document.activeElement as HTMLElement; const dialog = document.querySelector('dialog'); dialog?.showModal(); return () => { dialog?.close(); previous?.focus(); }; }, [selected]);
   function navigate(next: Page) { location.hash = next; setPage(next); setMenu(false); setNotifications(false); }
   function updateSteam(value: SteamLibrary) { setSteam(value); setSelected(null); try { localStorage.setItem('nexus-steam-library', JSON.stringify(value)); } catch { setNotice('Biblioteca cargada, pero el navegador no permite guardarla.'); } }
-  function disconnectSteam() { setSteam(null); try { localStorage.removeItem('nexus-steam-library'); localStorage.removeItem('nexus-steam-notes'); } catch { setNotice('No se pudo borrar la copia local. Revisa el almacenamiento del navegador.'); } }
+  function disconnectSteam() { try { localStorage.removeItem('nexus-steam-library'); localStorage.removeItem('nexus-steam-notes'); setSteam(null); return true; } catch { return false; } }
   function save() { const value = { ...draft, name: draft.name.trim() || 'Player One' }; try { localStorage.setItem('nexus-preferences', JSON.stringify(value)); setPreferences(value); setDraft(value); setNotice('Ajustes guardados en este navegador.'); } catch { setNotice('El navegador no permite guardar los ajustes.'); } }
   const filtered = games.filter(game => game.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()) && (filter === 'Todos' || game.status === filter));
   return <div className="app-shell"><a className="skip-link" href="#content" onClick={event => { event.preventDefault(); document.getElementById('content')?.focus(); }}>Saltar al contenido</a>

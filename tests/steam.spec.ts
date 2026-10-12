@@ -9,6 +9,57 @@ const analysis = { available:true,unlocked:1,total:2,percent:50,checkedAt:'2026-
   {id:'FIRST',name:'Primer paso',description:'Primer logro',unlocked:true,unlockedAt:1700000000,globalPercent:2},
   {id:'NEXT',name:'Siguiente paso',description:'Un logro pendiente',unlocked:false,unlockedAt:null,globalPercent:80},
 ]};
+
+test('Estadísticas distingue logros no disponibles de los pendientes',async({page})=>{
+  const saved={...library,games:[{...library.games[0],analysis:{available:false,items:[],message:'No disponibles'}},library.games[1],{...library.games[2],analysis}]};
+  await page.addInitScript(value=>localStorage.setItem('nexus-steam-library',JSON.stringify(value)),saved);
+  await page.goto('/#stats');
+  await expect(page.locator('.ranking button').nth(0)).toContainText('Logros no disponibles');
+  await expect(page.locator('.ranking button').nth(1)).toContainText('Logros pendientes de consulta');
+  await expect(page.locator('.ranking button').nth(2)).toContainText('50 % de logros');
+});
+
+for(const failure of ['network','server'])test(`Borrado local independiente del servidor: ${failure}`,async({page})=>{
+  await page.addInitScript(value=>{localStorage.setItem('nexus-steam-library',JSON.stringify(value));localStorage.setItem('nexus-steam-notes','{"favorite":true}');},library);
+  await page.route('**/api/steam/status',route=>route.fulfill({json:{configured:true}}));
+  await page.route('**/api/steam/disconnect',route=>failure==='network'?route.abort('connectionrefused'):route.fulfill({status:500,json:{error:'No disponible'}}));
+  await page.goto('/#settings');
+  await page.getByRole('button',{name:'Desconectar y borrar datos'}).click();
+  await expect(page.getByRole('status')).toContainText('Biblioteca eliminada');
+  await expect(page.getByRole('alert')).toContainText('No se pudo confirmar el cierre');
+  expect(await page.evaluate(()=>[localStorage.getItem('nexus-steam-library'),localStorage.getItem('nexus-steam-notes')])).toEqual([null,null]);
+  await expect(page.locator('.demo-badge').first()).toContainText('MODO DEMO');
+});
+
+test('Recupera biblioteca con análisis dañados y recalcula los contadores válidos',async({page})=>{
+  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+  const invalid=[null,{...analysis.items[0],name:{}},{...analysis.items[0],globalPercent:'2'},{...analysis.items[0],unlockedAt:1e20}];
+  const saved={...library,games:[
+    {...library.games[0],analysis:{...analysis,total:999,unlocked:999,percent:100}},
+    ...invalid.map((item,index)=>({...library.games[1],id:100+index,title:`Dañado ${index}`,analysis:{...analysis,items:[item]}})),
+    {...library.games[2],id:200,analysis:{...analysis,items:[analysis.items[0],analysis.items[0]]}},
+  ]};
+  await page.addInitScript(value=>localStorage.setItem('nexus-steam-library',JSON.stringify(value)),saved);
+  await page.goto('/#library');
+  await expect(page.locator('.steam-game-card')).toHaveCount(6);
+  await expect(page.locator('.steam-game-card').first()).toContainText('1/2');
+  await expect(page.locator('.steam-game-card').nth(1)).toContainText('SIN ANALIZAR');
+  await page.getByRole('button',{name:'Sin analizar',exact:true}).click();
+  await expect(page.locator('.steam-game-card')).toHaveCount(5);
+  await page.locator('.steam-open').first().click();
+  await expect(page.getByRole('button',{name:'Analizar logros',exact:true})).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('No anuncia un borrado exitoso si el navegador rechaza eliminar los datos',async({page})=>{
+  await page.addInitScript(value=>{localStorage.setItem('nexus-steam-library',JSON.stringify(value));Storage.prototype.removeItem=function(){throw new Error('Storage denied');};},library);
+  await page.route('**/api/steam/status',route=>route.fulfill({json:{configured:true}}));
+  await page.route('**/api/steam/disconnect',route=>route.fulfill({json:{disconnected:true}}));
+  await page.goto('/#settings');
+  await page.getByRole('button',{name:'Desconectar y borrar datos'}).click();
+  await expect(page.getByRole('alert')).toContainText('no ha permitido borrar');
+  await expect(page.getByText('Biblioteca eliminada de este navegador.',{exact:true})).toHaveCount(0);
+});
 test('Steam: importa, analiza, guarda favoritos y borra biblioteca sin guardar claves',async({page},testInfo)=>{
   const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/api/steam/status',route=>route.fulfill({json:{ready:true,configured:false}}));
