@@ -16,7 +16,7 @@ test('Genesis: navegación, filtros, detalles y ajustes persistentes', async ({ 
   await expect(page.locator('.library-card')).toHaveCount(1);
   await page.locator('.library-card').click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Astral Odyssey', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Astral Odyssey', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Buscar juegos por nombre' }).fill('no-existe');
@@ -51,3 +51,4 @@ test('Genesis: navegación, filtros, detalles y ajustes persistentes', async ({ 
   await expect(page.getByRole('heading', { name: 'Hazlo tuyo.' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
