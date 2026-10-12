@@ -1,6 +1,27 @@
-# NEXUS 0.1 · Genesis
+# NEXUS 0.2 · Steam
 
-Tu universo gamer, en un solo lugar. Demo responsive creada con React, TypeScript, Vite y Tailwind CSS. Interfaz en español, con arte original generado mediante CSS, estética anime futurista, neón violeta/cian y sin recursos gráficos externos.
+Tu universo gamer, en un solo lugar. React, TypeScript y Tailwind CSS, con una conexión local a la API oficial de Steam. Diseño anime futurista oscuro violeta/cian. La demo sigue disponible cuando no hay un perfil importado.
+
+## Conectar Steam, paso a paso
+
+1. Descarga la entrega **NEXUS-Steam.zip** y elige **Extraer todo**. No abras archivos dentro del ZIP.
+2. Abre **Iniciar-NEXUS.cmd** y mantén esa ventana abierta. Usa Node.js 22 o superior; el lanzador también reconoce el Node incluido con Codex en este ordenador.
+3. Abre **http://127.0.0.1:4174/#settings**. Pega el enlace de un perfil público de Steam.
+4. Obtén una clave desde **https://steamcommunity.com/dev/apikey**, la página oficial de Steam. Si solicita un dominio para esta aplicación local, utiliza `localhost`. No compartas la clave por chats ni la añadas a GitHub; introdúcela únicamente en el campo privado de la pantalla local de NEXUS. Steam puede imponer requisitos de cuenta para emitir una clave.
+5. Pulsa **Importar biblioteca**. Abre Biblioteca, selecciona un juego y pulsa **Analizar logros**.
+6. Puedes guardar favoritos y objetivos de 100 %, buscar, ordenar y filtrar tus juegos. **Desconectar y borrar datos** elimina la copia del navegador y la clave de la sesión; cerrar la ventana del servidor también elimina esa clave de memoria.
+
+En Steam, tanto el perfil como **Detalles de los juegos** deben ser públicos. Si ocultas las horas, NEXUS no podrá mostrar esos datos. Importar un perfil público no verifica su propiedad y no concede acceso a datos privados. No requiere contraseña ni inicio de sesión en NEXUS.
+
+## Qué datos son reales
+
+La biblioteca, horas totales y horas de las dos últimas semanas vienen de Steam. Los logros se consultan por juego, bajo petición, para evitar cientos de llamadas innecesarias. El resumen cuenta **solo juegos analizados** y muestra cuántos faltan. Un juego sin datos disponibles nunca se trata como completado o como cero logros. El 100 % se refiere a logros, no al progreso de la historia.
+
+Los pendientes más comunes y el logro conseguido más raro se calculan con los porcentajes globales de Steam. Rareza no equivale a dificultad. NEXUS oculta la descripción de logros secretos todavía bloqueados cuando Steam los marca como ocultos. No hay recomendaciones de IA pagada ni llamadas a servicios externos para el análisis.
+
+La copia de biblioteca, análisis, favoritos y objetivos se conserva en localStorage. La clave introducida en el formulario solo vive en la memoria del servidor local y se utiliza en consultas HTTPS a Steam. No se devuelve al navegador, no se escribe en archivos y no aparece en errores. Para uso avanzado, se admite `STEAM_API_KEY` en `.env` (ignorado por Git); en ese caso tú eliges guardar la clave en un archivo local, y desconectar no elimina ese archivo.
+
+El componente solo escucha en **127.0.0.1** y rechaza solicitudes POST desde otros sitios. No está preparado para alojarse en un servidor público multiusuario.
 
 ## Primeros pasos
 
@@ -22,13 +43,17 @@ Para generar la entrega preparada desde el código: `pnpm build:offline`. El res
 - Ajustes de nombre, color de acento y animación. Pulsa Guardar ajustes y recarga: se conservan en ese navegador mediante localStorage.
 - Menú móvil, navegación por URL con hash, atrás/adelante del navegador, controles de teclado y respeto a movimiento reducido.
 
-Todos los juegos, horas y logros son ejemplos, no datos de cuentas reales. La actividad semanal también es ficticia. Los detalles de juego no lanzan ni descargan juegos. No hay backend, servicios de pago, analítica ni conexión a plataformas.
+Sin un perfil importado, los cuatro juegos, horas y logros de la demo son ejemplos. Cuando se importa Steam, las pantallas usan los datos de esa biblioteca y dejan de mostrar las estadísticas ficticias. No se lanzan ni descargan juegos. No hay servicios de pago ni analítica.
 
 ## Comprobar el proyecto
 
 `pnpm build` verifica TypeScript y genera la web de producción en `dist/`.
 
 `pnpm preview` sirve esa versión de producción para revisarla localmente.
+
+`pnpm start` inicia la versión con conexión a Steam, después de generar el build. `pnpm dev` solo sirve la interfaz para desarrollo; para probar la API utiliza `pnpm start`.
+
+`pnpm test:server` comprueba validación de perfiles, bibliotecas privadas/vacías, normalización de logros, spoilers, fallos de red, caché, rechazo de orígenes externos, juegos ajenos y desconexión. Las pruebas usan respuestas controladas; no consumen la API de Steam ni requieren una clave real. Las pruebas de navegador de Steam también usan respuestas de prueba y verifican importación, análisis, favoritos persistentes, privacidad y borrado de datos en escritorio/móvil.
 
 Las pruebas de navegador se ejecutan con `pnpm exec playwright install chromium` y `pnpm test:e2e` después del build. Verifican búsqueda, filtros, detalles, navegación, ajustes persistentes y ausencia de errores de JavaScript en escritorio y móvil. GitHub Actions guarda capturas de las cuatro pantallas en el archivo descargable `nexus-browser-review` durante siete días.
 
@@ -42,4 +67,4 @@ GitHub Actions ejecuta el build en cada propuesta de cambios. Revisa el resultad
 
 ## Alcance de Genesis
 
-Versión inicial de interfaz. Sin autenticación, sincronización, integración con Steam ni lanzamiento real de juegos. Los ajustes son locales al navegador. No incluyas contraseñas ni claves de acceso en este repositorio.
+Importación de perfiles públicos de Steam; sin autenticación OpenID ni sincronización automática. Se actualiza la biblioteca con el botón de la conexión y se consulta cada juego manualmente. Los datos pueden estar limitados por privacidad y disponibilidad de Steam. La prueba con una cuenta real requiere una clave real introducida por su usuario. No incluyas contraseñas ni claves de acceso en este repositorio.

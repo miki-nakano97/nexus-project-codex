@@ -1,11 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { pathToFileURL } from 'node:url';
-import { resolve } from 'node:path';
 
 test('La entrega se abre directamente como archivo local', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(pathToFileURL(resolve('dist/NEXUS-Abrir.html')).href);
+  await page.goto(new URL('../dist/NEXUS-Abrir.html', import.meta.url).href);
   await expect(page.getByRole('heading', { name: 'Hola, Player One.' })).toBeVisible();
   await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(11, 11, 19)');
   await page.getByRole('button', { name: 'Ver biblioteca' }).click();

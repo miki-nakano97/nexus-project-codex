@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install
+      - run: pnpm test:server
       - run: pnpm build:offline
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
