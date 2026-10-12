@@ -11,7 +11,7 @@ async function body(req) {
   if (!(req.headers['content-type'] || '').startsWith('application/json')) throw new SteamError('Envía los datos en formato JSON.', 415);
   let text = '';
   for await (const chunk of req) { text += chunk; if (Buffer.byteLength(text) > 8192) throw new SteamError('La solicitud es demasiado grande.', 413); }
-  try { return JSON.parse(text); } catch { throw new SteamError('La solicitud no es válida.'); }
+  try { const value = JSON.parse(text); if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(); return value; } catch { throw new SteamError('La solicitud no es válida.'); }
 }
 
 export function createNexusServer({ envKey = '', fetchImpl = fetch, staticDir = resolve('dist') } = {}) {
@@ -24,7 +24,7 @@ export function createNexusServer({ envKey = '', fetchImpl = fetch, staticDir = 
       const url = new URL(req.url, `http://${req.headers.host}`);
       if (url.pathname.startsWith('/api/')) {
         if (req.method === 'POST' && req.headers.origin !== `http://${req.headers.host}`) throw new SteamError('Origen de la solicitud no permitido.', 403);
-        if (req.method === 'GET' && url.pathname === '/api/steam/status') return send(res, 200, { ready: true, configured: Boolean(client || envKey), profileId: snapshot?.profile.id || null });
+        if (req.method === 'GET' && url.pathname === '/api/steam/status') return send(res, 200, { ready: true, achievementRefresh: true, configured: Boolean(client || envKey), profileId: snapshot?.profile.id || null });
         if (req.method === 'POST' && url.pathname === '/api/steam/import') {
           if (importing || activeAnalyses) throw new SteamError('Hay una consulta en curso. Espera a que termine.', 409);
           const input = await body(req);
@@ -42,17 +42,24 @@ export function createNexusServer({ envKey = '', fetchImpl = fetch, staticDir = 
         }
         const match = url.pathname.match(/^\/api\/steam\/games\/(\d+)\/achievements$/);
         if (req.method === 'POST' && match) {
+          const input = await body(req);
           if (importing) throw new SteamError('Espera a que termine la importación.', 409);
           if (!client || !snapshot) throw new SteamError('Conecta de nuevo el perfil de Steam antes de analizar sus logros.', 409);
           const appid = Number(match[1]);
           if (!snapshot.games.some(game => game.id === appid)) throw new SteamError('Este juego no pertenece a la biblioteca importada.', 404);
-          if (cache.has(appid)) return send(res, 200, await cache.get(appid));
+          const cached = cache.get(appid);
+          const version = generation;
+          if (cached && (cached.pending || (!input.refresh && Date.now() - cached.created < 300000))) {
+            const result = await cached.promise;
+            if (generation !== version) throw new SteamError('La conexión ha cambiado. Vuelve a seleccionar el juego.', 409);
+            return send(res, 200, result);
+          }
           if (activeAnalyses >= 3) throw new SteamError('Hay varios análisis en curso. Espera un momento.', 429);
           activeAnalyses++;
-          const version = generation;
           const pending = client.achievements(snapshot.profile.id, appid);
-          cache.set(appid, pending);
-          try { const result = await pending; if (generation !== version) throw new SteamError('La conexión ha cambiado. Vuelve a seleccionar el juego.', 409); return send(res, 200, result); }
+          const entry = {promise:pending, pending:true, created:Date.now()};
+          cache.set(appid, entry);
+          try { const result = await pending; entry.pending = false; entry.created = Date.now(); if (generation !== version) throw new SteamError('La conexión ha cambiado. Vuelve a seleccionar el juego.', 409); return send(res, 200, result); }
           catch (error) { if (generation === version) cache.delete(appid); throw error; }
           finally { activeAnalyses--; }
         }

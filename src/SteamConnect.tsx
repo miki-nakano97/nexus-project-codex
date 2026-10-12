@@ -14,6 +14,10 @@ export default function SteamConnect({ library, onImport, onDisconnect }: { libr
     setBusy(true); setError(''); setMessage('');
     try {
       const value = await steamRequest<SteamLibrary>('/api/steam/import', { profile, apiKey: key.trim() || undefined });
+      if (library?.profile.id === value.profile.id) {
+        const previous = new Map(library.games.map(game => [game.id, game.analysis]));
+        value.games = value.games.map(game => ({...game, analysis: previous.get(game.id) ?? null}));
+      }
       setKey(''); setConfigured(true); onImport(value); setMessage(`Biblioteca de ${value.profile.name} importada: ${value.games.length} juegos.`);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo importar Steam.'); }
     finally { setBusy(false); }

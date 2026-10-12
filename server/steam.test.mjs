@@ -72,8 +72,28 @@ test('Servidor local bloquea orígenes externos, juegos ajenos y borra sesión',
     assert.equal((await post('/api/steam/games/999/achievements')).status,404);
     const first=await post('/api/steam/games/10/achievements'); assert.equal((await first.json()).percent,50);
     const before=mock.calls.length; await post('/api/steam/games/10/achievements'); assert.equal(mock.calls.length,before);
+    await post('/api/steam/games/10/achievements',{refresh:true}); assert.equal(mock.calls.length,before+3);
+    assert.equal((await post('/api/steam/import',null)).status,400);
     await post('/api/steam/disconnect'); assert.equal((await post('/api/steam/games/10/achievements')).status,409);
     const status=await (await fetch(base+'/api/steam/status')).json(); assert.equal(status.configured,false);
     assert.equal((await post('/api/steam/import',{profile:id})).status,400);
   } finally { server.close(); await once(server,'close'); }
+});
+
+test('Las consultas compartidas no devuelven datos tras desconectar', async () => {
+  const mock=fixture(); let release; let started;
+  const waiting=new Promise(resolve=>{started=resolve;});
+  const gate=new Promise(resolve=>{release=resolve;});
+  const server=createNexusServer({fetchImpl:async url=>{if(url.pathname.includes('GetPlayerAchievements')){started();await gate;}return mock.fetchImpl(url);}});
+  server.listen(0,'127.0.0.1'); await once(server,'listening');
+  const base=`http://127.0.0.1:${server.address().port}`;
+  const post=(path,input={})=>fetch(base+path,{method:'POST',headers:{origin:base,'Content-Type':'application/json'},body:JSON.stringify(input)});
+  try {
+    await post('/api/steam/import',{profile:id,apiKey:key});
+    const first=post('/api/steam/games/10/achievements'); await waiting;
+    const second=post('/api/steam/games/10/achievements');
+    await post('/api/steam/disconnect'); release();
+    assert.equal((await first).status,409); assert.equal((await second).status,409);
+    assert.equal(mock.calls.filter(path=>path.includes('GetPlayerAchievements')).length,1);
+  } finally { release(); server.close(); await once(server,'close'); }
 });

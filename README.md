@@ -15,6 +15,14 @@ En Steam, tanto el perfil como **Detalles de los juegos** deben ser públicos. S
 
 ## Qué datos son reales
 
+### Logros y rendimiento
+
+- **Analizar hasta 10 juegos** consulta secuencialmente los juegos sin analizar del filtro actual. **Detener cola** conserva lo consultado y espera a que termine el juego en curso. Al salir de la página se detiene la cola; un error de conexión también la detiene.
+- En los detalles puedes buscar logros, filtrar pendientes/conseguidos y ordenar por rareza o fecha. Las listas se muestran en bloques de 50.
+- **Actualizar logros** vuelve a consultar Steam. Las consultas normales comparten una caché de cinco minutos; actualizar la evita. Si sigue abierto un servidor de la entrega anterior, NEXUS renueva la importación del mismo perfil para refrescar su caché sin cerrar la sesión.
+- Actualizar la biblioteca del mismo perfil conserva los análisis guardados, con su fecha de consulta. Para refrescarlos, utiliza el botón del juego. Cambiar a otro perfil no copia sus análisis.
+- Ajustes incluye modo ligero (sin sombras, filtros ni animaciones), desactivar portadas y bloques de 12/24/48 juegos. Afectan al navegador, no a los FPS de los juegos. Desactivar portadas evita descargarlas y reduce el tamaño de las tarjetas.
+
 La biblioteca, horas totales y horas de las dos últimas semanas vienen de Steam. Los logros se consultan por juego, bajo petición, para evitar cientos de llamadas innecesarias. El resumen cuenta **solo juegos analizados** y muestra cuántos faltan. Un juego sin datos disponibles nunca se trata como completado o como cero logros. El 100 % se refiere a logros, no al progreso de la historia.
 
 Los pendientes más comunes y el logro conseguido más raro se calculan con los porcentajes globales de Steam. Rareza no equivale a dificultad. NEXUS oculta la descripción de logros secretos todavía bloqueados cuando Steam los marca como ocultos. No hay recomendaciones de IA pagada ni llamadas a servicios externos para el análisis.
