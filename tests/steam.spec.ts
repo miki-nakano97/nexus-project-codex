@@ -46,6 +46,7 @@ test('Steam: importa, analiza, guarda favoritos y borra biblioteca sin guardar c
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(await page.evaluate(()=>innerWidth));
   await page.getByRole('button',{name:'Ajustes de perfil',exact:true}).click();
   await page.getByRole('button',{name:'Desconectar y borrar datos'}).click();
+  await expect(page.getByRole('status')).toContainText('Biblioteca eliminada');
   expect(await page.evaluate(()=>localStorage.getItem('nexus-steam-library'))).toBeNull();
   expect(await page.evaluate(()=>localStorage.getItem('nexus-steam-notes'))).toBeNull();
   await expect(page.locator('.demo-badge').first()).toContainText('MODO DEMO');
@@ -61,3 +62,4 @@ test('Steam: error de privacidad visible y ninguna biblioteca falsa',async({page
   await expect(page.getByRole('alert')).toContainText('privacidad');
   expect(await page.evaluate(()=>localStorage.getItem('nexus-steam-library'))).toBeNull();
 });
+
