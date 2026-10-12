@@ -5,7 +5,7 @@ Tu universo gamer, en un solo lugar. React, TypeScript y Tailwind CSS, con una c
 ## Conectar Steam, paso a paso
 
 1. Descarga la entrega **NEXUS-Steam.zip** y elige **Extraer todo**. No abras archivos dentro del ZIP.
-2. Abre **Iniciar-NEXUS.cmd** y mantén esa ventana abierta. Usa Node.js 22 o superior; el lanzador también reconoce el Node incluido con Codex en este ordenador.
+2. Abre **Iniciar-NEXUS.cmd** y mantén esa ventana abierta. El navegador se abrirá automáticamente. Si NEXUS ya está abierto, reutiliza esa instancia. Usa Node.js 22 o superior; el lanzador también reconoce el Node incluido con Codex en este ordenador.
 3. Abre **http://127.0.0.1:4174/#settings**. Pega el enlace de un perfil público de Steam.
 4. Obtén una clave desde **https://steamcommunity.com/dev/apikey**, la página oficial de Steam. Si solicita un dominio para esta aplicación local, utiliza `localhost`. No compartas la clave por chats ni la añadas a GitHub; introdúcela únicamente en el campo privado de la pantalla local de NEXUS. Steam puede imponer requisitos de cuenta para emitir una clave.
 5. Pulsa **Importar biblioteca**. Abre Biblioteca, selecciona un juego y pulsa **Analizar logros**.

@@ -2,6 +2,7 @@ import { createServer as createHttpServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFile } from 'node:child_process';
 import { SteamClient, SteamError, parseProfile } from './steam.mjs';
 
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
@@ -72,7 +73,15 @@ export function createNexusServer({ envKey = '', fetchImpl = fetch, staticDir = 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try { process.loadEnvFile('.env'); } catch (error) { if (error.code !== 'ENOENT') { console.error('No se pudo leer la configuración local.'); process.exit(1); } }
   const port = Number(process.env.NEXUS_PORT || 4174);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) { console.error('El puerto de NEXUS no es válido.'); process.exit(1); }
   const server = createNexusServer({ envKey: process.env.STEAM_API_KEY || '' });
-  server.listen(port, '127.0.0.1', () => console.log(`NEXUS listo en http://127.0.0.1:${port} · Mantén esta ventana abierta.`));
+  server.listen(port, '127.0.0.1', () => {
+    console.log(`NEXUS listo en http://127.0.0.1:${port} · Mantén esta ventana abierta.`);
+    if (process.platform === 'win32' && process.argv.includes('--open')) {
+      execFile('powershell.exe', ['-NoProfile', '-Command', `Start-Process 'http://127.0.0.1:${port}'`], { windowsHide: true }, error => {
+        if (error) console.log(`Abre http://127.0.0.1:${port} en tu navegador.`);
+      });
+    }
+  });
   server.on('error', () => { console.error('No se pudo iniciar NEXUS. Puede que ya esté abierto en el puerto elegido.'); process.exitCode = 1; });
 }
