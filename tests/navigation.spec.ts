@@ -1,4 +1,22 @@
 import { test, expect } from '@playwright/test';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+
+test('La entrega se abre directamente como archivo local', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(pathToFileURL(resolve('dist/NEXUS-Abrir.html')).href);
+  await expect(page.getByRole('heading', { name: 'Hola, Player One.' })).toBeVisible();
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(11, 11, 19)');
+  await page.getByRole('button', { name: 'Ver biblioteca' }).click();
+  await expect(page.locator('.library-card')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Ajustes de perfil', exact: true }).click();
+  await page.getByLabel('Nombre de perfil').fill('Akira');
+  await page.getByRole('button', { name: 'Guardar ajustes' }).click();
+  await page.reload();
+  await expect(page.getByLabel('Nombre de perfil')).toHaveValue('Akira');
+  expect(errors).toEqual([]);
+});
 
 test('Genesis: navegación, filtros, detalles y ajustes persistentes', async ({ page }, testInfo) => {
   const errors: string[] = [];
@@ -51,4 +69,3 @@ test('Genesis: navegación, filtros, detalles y ajustes persistentes', async ({ 
   await expect(page.getByRole('heading', { name: 'Hazlo tuyo.' })).toBeVisible();
   expect(errors).toEqual([]);
 });
-

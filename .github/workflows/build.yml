@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install
-      - run: pnpm build
+      - run: pnpm build:offline
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - uses: actions/upload-artifact@v4
@@ -26,3 +26,8 @@ jobs:
           name: nexus-browser-review
           path: test-results/
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-listo-para-abrir
+          path: dist/NEXUS-Abrir.html
+          retention-days: 30

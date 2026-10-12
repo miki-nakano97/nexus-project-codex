@@ -4,6 +4,10 @@ Tu universo gamer, en un solo lugar. Demo responsive creada con React, TypeScrip
 
 ## Primeros pasos
 
+Para abrir la demo con doble clic, utiliza el archivo **NEXUS-Abrir.html** de la entrega preparada para abrir. El `index.html` de este repositorio contiene código fuente y no funciona con doble clic ni desde dentro del ZIP. Si descargas un ZIP, primero extrae todos sus archivos.
+
+Para generar la entrega preparada desde el código: `pnpm build:offline`. El resultado es `dist/NEXUS-Abrir.html`, con el JavaScript y los estilos incluidos en un único archivo; funciona sin servidor ni conexión a Internet. Los ajustes se guardan si tu navegador permite almacenamiento en archivos locales.
+
 1. Instala Node.js 22 LTS y pnpm si aún no los tienes.
 2. Abre una terminal en la carpeta del proyecto.
 3. Ejecuta `pnpm install`: descarga las herramientas gratuitas del proyecto.
