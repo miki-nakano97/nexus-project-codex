@@ -26,6 +26,8 @@ Todos los juegos, horas y logros son ejemplos, no datos de cuentas reales. La ac
 
 `pnpm preview` sirve esa versión de producción para revisarla localmente.
 
+Las pruebas de navegador se ejecutan con `pnpm exec playwright install chromium` y `pnpm test:e2e` después del build. Verifican búsqueda, filtros, detalles, navegación, ajustes persistentes y ausencia de errores de JavaScript en escritorio y móvil. GitHub Actions guarda capturas de las cuatro pantallas en el archivo descargable `nexus-browser-review` durante siete días.
+
 GitHub Actions ejecuta el build en cada propuesta de cambios. Revisa el resultado de **Build NEXUS** antes de aceptar una propuesta. La rama principal solo incorpora los cambios cuando se fusiona la propuesta de revisión.
 
 ## Archivos principales
